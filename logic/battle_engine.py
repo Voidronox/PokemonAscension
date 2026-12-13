@@ -10,9 +10,7 @@ CRIT_CHANCE = [1/24, 1/8, 1/2, 1.0]
 def stage_mult(n):
     return (2 + n) / 2 if n >= 0 else 2 / (2 - n)
 
-def damage_calc(lvl, mon_atk, mon_sp_atk, def_def, def_sp_def, move,
-                atk_stage=0, def_stage=0, stab=1, effectiveness=1,
-                status=1, ability=1, crit_stage=0):
+def damage_calc(lvl, mon_atk, mon_sp_atk, def_def, def_sp_def, move, atk_stage=0, def_stage=0, stab=1, effectiveness=1, status=1, ability=1, crit_stage=0):
     move_data = MOVES[move.lower()]          # KeyError if the move is missing
     bp = move_data.get("power")
     category = move_data.get("category")
