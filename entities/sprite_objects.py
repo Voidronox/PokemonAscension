@@ -1,8 +1,16 @@
 import pygame
 from core.settings import TILE_SIZE
+from pathlib import Path
+
+SPRITE_DIR = Path(__file__).resolve().parent.parent / "assets/sprites/characters/player"
+FRAME_SIZE = 32
+SCALE = 2
+DRAW_SIZE = FRAME_SIZE * SCALE
+ANIM_RATE = 1.75  # animation frames per tile
+DIR_ROW = {"down": 0, "left": 1, "up": 2, "right": 3}
 
 class Player:
-    def __init__(self, x, y):
+    def __init__(self, x, y, gender="male"):
         # x, y are world pixel coordinates (top-left of player's tile)
         self.x = x
         self.y = y
@@ -11,13 +19,19 @@ class Player:
 
         self.moving = False
         self.move_progress = 0  # 0 to 1, how far through the current tile-move
-        self.move_speed = 6  # tiles per second while moving
+        self.move_speed = 4  # tiles per second while moving
         self.direction = "down"  # for sprite facing
 
         self.start_x = x
         self.start_y = y
         self.target_x = x
         self.target_y = y
+
+        self.sheet = pygame.image.load(SPRITE_DIR / gender / "walking.png").convert_alpha()
+        self.sheet = pygame.transform.scale_by(self.sheet, SCALE)
+        self.walking = False
+        self.anim = 0
+        self.first_frame = 1
 
     def try_move(self, dx, dy, collision_rects):
         """dx, dy are -1/0/1 — one tile step in a direction."""
@@ -37,11 +51,18 @@ class Player:
         self.target_x, self.target_y = target_x, target_y
         self.moving = True
         self.move_progress = 0
+        if not self.walking:
+            self.anim = self.first_frame
+            self.walking = True
 
     def update(self, dt):
         if not self.moving:
+            if self.walking:
+                self.walking = False
+                self.first_frame = 4 - self.first_frame
             return
         self.move_progress += self.move_speed * dt
+        self.anim += self.move_speed * dt * ANIM_RATE
         if self.move_progress >= 1:
             self.x, self.y = self.target_x, self.target_y
             self.moving = False
@@ -62,5 +83,12 @@ class Player:
         return self.direction
 
     def draw(self, surface, camera):
-        screen_x, screen_y = camera.apply(self.x, self.y)
-        pygame.draw.rect(surface, (255, 255, 255), (screen_x, screen_y, self.width, self.height))  # placeholder
+        screen_pos = camera.apply(self.x, self.y)
+
+        col = int(self.anim) % 4 if self.walking else 0
+
+        row = DIR_ROW[self.direction]
+        frame = (col * DRAW_SIZE, row * DRAW_SIZE, DRAW_SIZE, DRAW_SIZE)
+        x = screen_pos[0] - (DRAW_SIZE - self.width) // 2
+        y = screen_pos[1] - (DRAW_SIZE - self.height)
+        surface.blit(self.sheet, (x, y), frame)
